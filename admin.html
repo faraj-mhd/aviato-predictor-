@@ -1,0 +1,119 @@
+ <!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secure Admin Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#0A0E17] text-gray-100 min-h-screen flex items-center justify-center p-4">
+
+  <!-- 1. Login Box (Initially Shown) -->
+  <div id="loginBox" class="max-w-md w-full bg-[#151B28] border border-[#1E293B] rounded-2xl p-6 shadow-2xl">
+    <h1 class="text-xl font-black text-yellow-400 mb-4 text-center">🔐 ADMIN LOGIN</h1>
+    <p id="loginError" class="hidden text-xs text-red-400 text-center mb-3 font-bold"></p>
+    <div class="space-y-4">
+      <div>
+        <label class="block text-xs font-bold text-gray-400 mb-1 uppercase">Enter Admin Password:</label>
+        <input type="password" id="passwordInput" placeholder="••••••••" class="w-full bg-[#0B0F19] border border-[#1E293B] rounded-xl px-3.5 py-3 text-xs text-white focus:outline-none focus:border-yellow-500 font-semibold">
+      </div>
+      <button onclick="verifyLogin()" class="w-full bg-gradient-to-r from-yellow-500 to-amber-600 text-gray-950 font-black py-3 rounded-xl uppercase tracking-widest shadow-lg hover:opacity-90 transition cursor-pointer">
+        Login
+      </button>
+      <div class="pt-2 text-center">
+        <a href="/" class="text-xs text-blue-400 hover:underline">← Go Back to App</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Control Panel (Hidden Until Login) -->
+  <div id="panelBox" class="hidden max-w-md w-full bg-[#151B28] border border-[#1E293B] rounded-2xl p-6 shadow-2xl">
+    <h1 class="text-xl font-black text-yellow-400 mb-4 flex items-center justify-between">
+      <span>⚙️ CONTROL PANEL</span>
+      <button onclick="location.reload()" class="text-xs text-red-400 underline font-normal">Logout</button>
+    </h1>
+
+    <div id="alertBox" class="hidden mb-4 p-3 rounded-lg text-xs font-bold text-center"></div>
+
+    <div class="space-y-4">
+      <div>
+        <label class="block text-xs font-bold text-gray-400 mb-1 uppercase">Target Game URL:</label>
+        <input type="text" id="targetUrlInput" class="w-full bg-[#0B0F19] border border-[#1E293B] rounded-xl px-3.5 py-3 text-xs text-yellow-500 focus:outline-none focus:border-yellow-500 font-semibold">
+      </div>
+
+      <button onclick="updateSettings()" class="w-full bg-gradient-to-r from-yellow-500 to-amber-600 text-gray-950 font-black py-3 rounded-xl uppercase tracking-widest shadow-lg hover:opacity-90 transition cursor-pointer">
+        Save & Update Settings
+      </button>
+
+      <div class="pt-4 border-t border-[#1E293B] text-center">
+        <a href="/" class="text-xs text-blue-400 hover:underline">← Go Back to Predictor App</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentPassword = "";
+
+    function verifyLogin() {
+      const pass = document.getElementById('passwordInput').value;
+      const loginError = document.getElementById('loginError');
+
+      fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pass })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          currentPassword = pass;
+          document.getElementById('loginBox').classList.add('hidden');
+          document.getElementById('panelBox').classList.remove('hidden');
+          loadConfig();
+        } else {
+          loginError.classList.remove('hidden');
+          loginError.innerText = "Incorrect Password!";
+        }
+      })
+      .catch(err => {
+        loginError.classList.remove('hidden');
+        loginError.innerText = "Server connection failed!";
+      });
+    }
+
+    function loadConfig() {
+      fetch('/api/admin/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: currentPassword })
+      })
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById('targetUrlInput').value = data.targetUrl;
+      });
+    }
+
+    function updateSettings() {
+      const newUrl = document.getElementById('targetUrlInput').value;
+      const alertBox = document.getElementById('alertBox');
+
+      fetch('/api/admin/update-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: currentPassword, targetUrl: newUrl })
+      })
+      .then(res => res.json())
+      .then(data => {
+        alertBox.classList.remove('hidden', 'bg-red-500/20', 'text-red-400');
+        alertBox.classList.add('bg-green-500/20', 'text-green-400');
+        alertBox.innerText = "Settings updated successfully!";
+      })
+      .catch(err => {
+        alertBox.classList.remove('hidden', 'bg-green-500/20', 'text-green-400');
+        alertBox.classList.add('bg-red-500/20', 'text-red-400');
+        alertBox.innerText = "Failed to update!";
+      });
+    }
+  </script>
+</body>
+</html>
